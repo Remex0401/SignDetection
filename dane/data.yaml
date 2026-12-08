@@ -1,0 +1,5 @@
+path: "E:/Magisterka/Znaki_v2/dane"
+train: train.txt
+val: val.txt
+names:
+  0: znak

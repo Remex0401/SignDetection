@@ -1,0 +1,3 @@
+Test na tych samych klatkach z odłożonego filmu.
+realne: mAP50 = 0.178, mAP50-95 = 0.054
+czyste: mAP50 = 0.115, mAP50-95 = 0.061

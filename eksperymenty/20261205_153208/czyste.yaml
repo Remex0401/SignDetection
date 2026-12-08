@@ -1,0 +1,6 @@
+path: "E:/Magisterka/Znaki_v2/eksperymenty/20261205_153208"
+train: train_czyste.txt
+val: val.txt
+test: test.txt
+names:
+  0: znak

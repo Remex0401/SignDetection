@@ -1,0 +1,14 @@
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000000000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000002000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000006000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000008000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000016000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000018000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000026000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000028000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000034000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000036000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000038000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000042000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000044000.jpg
+E:/Magisterka/dataset_v2/images/test/EV20221221-114441-009463F_000046000.jpg
