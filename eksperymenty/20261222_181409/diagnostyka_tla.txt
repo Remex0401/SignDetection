@@ -1,0 +1,5 @@
+Diagnostyka tła: 55 klatek walidacyjnych, conf=0.25, imgsz=640, CPU.
+Liczono wszystkie fałszywe detekcje, nie tylko oznakowanie poziome.
+realne (bez zmian): 6/55 klatek z ramką, 6 ramek
+czyste przed zmianą: 41/55 klatek z ramką, 75 ramek
+czyste po zmianie: 54/55 klatek z ramką, 346 ramek

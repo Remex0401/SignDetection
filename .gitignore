@@ -1,2 +1,10 @@
-wyniki/*
-
+wyniki/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.cache
+/dataset_v2/
+/wzorce/
+/filmy/
+/filmy_nowe/

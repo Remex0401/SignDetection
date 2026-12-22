@@ -1,25 +1,28 @@
 import json
 import re
-from pathlib import Path
 
 import cv2
 import numpy as np
 
-from klatki import DANE, etykieta, odczytaj, zapisz
+from klatki import ROOT, DANE, etykieta, odczytaj, zapisz
 
 
-STARE_DANE = Path(r"E:\Magisterka\dataset_v2")
-WZORCE = Path(r"E:\Magisterka\trim\wzorce")
+STARE_DANE = ROOT / "dataset_v2"
+WZORCE = ROOT / "wzorce"
 
 
-def stare_klatki(zbior):
-    return [plik for plik in sorted((STARE_DANE / "images" / zbior).glob("*.jpg"))
-            if etykieta(plik, STARE_DANE).is_file()]
+def stare_klatki(zbior, stare_dane=STARE_DANE):
+    return [plik for plik in sorted((stare_dane / "images" / zbior).glob("*.jpg"))
+            if etykieta(plik, stare_dane).is_file()]
+
+
+def identyfikator_filmu(plik, stary=False):
+    return (plik.stem.rsplit("_", 1)[0] if stary else plik.parent.name).casefold()
 
 
 def nowe_klatki(zbior):
     return [plik for plik in sorted((DANE / "images" / zbior).glob("*/*.jpg"))
-            if etykieta(plik).is_file()]
+            if etykieta(plik, DANE).is_file()]
 
 
 def konfiguracja(folder, nazwa, train, val, test):
@@ -36,11 +39,14 @@ def konfiguracja(folder, nazwa, train, val, test):
     return yaml
 
 
-def wczytaj_wzorce():
+def wczytaj_wzorce(wzorce=WZORCE):
     grafiki = []
     kod = r"^[ABCD]-\d+[a-z]?(?:[-_ ]|$)"
-    for plik in sorted(WZORCE.rglob("*")):
+    for plik in sorted(wzorce.rglob("*")):
         if plik.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+            continue
+        # Oznakowanie poziome nie jest klasą znak, również w podfolderach A-D.
+        if any(re.match(r"^P[-_ ]\d", czesc, re.I) for czesc in plik.relative_to(wzorce).parts):
             continue
         if not (re.match(kod, plik.stem, re.I) or re.fullmatch(kod, plik.parent.name, re.I)):
             continue
@@ -48,13 +54,41 @@ def wczytaj_wzorce():
         if grafika is not None and grafika.ndim == 3 and grafika.shape[2] in (3, 4):
             grafiki.append(grafika)
     if not grafiki:
-        raise ValueError(f"Brak grafik w {WZORCE}")
+        raise ValueError(f"Brak grafik wzorcowych A-D w: {wzorce}")
     return grafiki
 
 
-def sztuczne_klatki(folder, liczba, ile_tla):
-    grafiki = wczytaj_wzorce()
+def oznakowanie_poziome(obraz, rng):
+    # Syntetyczna jezdnia: pasy, linie i strzałki są tłem, bez ramek YOLO.
+    h, w = obraz.shape[:2]
+    y = int(rng.integers(h // 2, h * 2 // 3))
+    szary = cv2.cvtColor(obraz[y:], cv2.COLOR_BGR2GRAY)
+    asfalt = cv2.cvtColor(szary // 2 + 25, cv2.COLOR_GRAY2BGR)
+    obraz[y:] = asfalt
+    kolor = (int(rng.integers(175, 250)),) * 3
+    x = int(rng.integers(w // 4, w * 3 // 4))
+    typ = int(rng.integers(3))
+    if typ == 0:
+        for i in range(3):
+            a = y + 8 + i * (h - y) // 3
+            b = min(h - 1, a + 15 + i * 7)
+            cv2.line(obraz, (x, a), (x + i * 8, b), kolor, 3 + i * 2, cv2.LINE_AA)
+        cv2.line(obraz, (x - 55, y), (x - 150, h - 1), kolor, 4, cv2.LINE_AA)
+    elif typ == 1:
+        for i in range(6):
+            a = x - 75 + i * 26
+            punkty = np.array([(a, y + 10), (a + 11, y + 10),
+                               (a + 22, h - 15), (a + 3, h - 15)], dtype=np.int32)
+            cv2.fillConvexPoly(obraz, punkty, kolor, cv2.LINE_AA)
+    else:
+        cv2.arrowedLine(obraz, (x, h - 15), (x + int(rng.integers(-25, 26)), y + 15),
+                        kolor, 9, cv2.LINE_AA, tipLength=0.30)
+
+
+def sztuczne_klatki(folder, liczba, ile_tla, wzorce=WZORCE, road_markings=False):
+    grafiki = wczytaj_wzorce(wzorce)
     rng = np.random.default_rng(42)
+    rng_tla = np.random.default_rng(43)
     images, labels = folder / "images", folder / "labels"
     images.mkdir(parents=True)
     labels.mkdir()
@@ -64,6 +98,9 @@ def sztuczne_klatki(folder, liczba, ile_tla):
         # Losowa faktura tła, bez zdjęć z rzeczywistych nagrań.
         tlo = rng.integers(55, 190, (9, 16, 3), dtype=np.uint8)
         obraz = cv2.resize(tlo, (w, h))
+        # Osobny generator zachowuje dotychczasowe losowanie znaków i ramek.
+        if road_markings and i % 3 != 0:
+            oznakowanie_poziome(obraz, rng_tla)
         wiersze = []
         if i >= ile_tla:
             ile_znakow = int(rng.integers(1, 4))
@@ -93,25 +130,38 @@ def sztuczne_klatki(folder, liczba, ile_tla):
     return pliki
 
 
-def przygotuj(folder):
+def przygotuj(folder, stare_dane=STARE_DANE, wzorce=WZORCE, road_markings=False):
+    stare_dane = stare_dane.expanduser().resolve()
+    wzorce = wzorce.expanduser().resolve()
     nowe = nowe_klatki("train")
     val = nowe_klatki("val")
-    test = stare_klatki("test")
-    val_filmy = {p.parent.name for p in val}
-    test_filmy = {p.stem.rsplit("_", 1)[0] for p in test}
-    nowe_filmy = {p.parent.name for p in nowe}
+    test = stare_klatki("test", stare_dane)
+    val_filmy = {identyfikator_filmu(p) for p in val}
+    test_filmy = {identyfikator_filmu(p, stary=True) for p in test}
+    nowe_filmy = {identyfikator_filmu(p) for p in nowe}
     if nowe_filmy & (val_filmy | test_filmy) or val_filmy & test_filmy:
         raise ValueError("Użyj osobnych filmów do treningu, walidacji i testu.")
 
     # Jeśli film oznaczono ponownie, wybieramy nowe ramki zamiast starych.
     pomijane = nowe_filmy | val_filmy | test_filmy
-    stare = [p for p in stare_klatki("train") if p.stem.rsplit("_", 1)[0] not in pomijane]
+    stare = [p for p in stare_klatki("train", stare_dane)
+             if identyfikator_filmu(p, stary=True) not in pomijane]
     realne = nowe + stare
-    if not realne or not val or not test:
-        raise ValueError("Brakuje oznaczonych klatek do treningu, walidacji albo testu.")
+    brakujace = []
+    for zbior, klatki, katalogi in (
+        ("train", realne, (DANE, stare_dane)),
+        ("val", val, (DANE,)),
+        ("test", test, (stare_dane,)),
+    ):
+        if not klatki:
+            sciezki = ", ".join(f"{k / 'images' / zbior} (etykiety: {k / 'labels' / zbior})"
+                                for k in katalogi)
+            brakujace.append(f"Brak oznaczonych klatek ({zbior}): {sciezki}")
+    if brakujace:
+        raise ValueError("\n".join(brakujace))
 
-    ile_tla = sum(not etykieta(p, DANE if p in nowe else STARE_DANE).stat().st_size for p in realne)
-    czyste = sztuczne_klatki(folder / "sztuczne", len(realne), ile_tla)
+    ile_tla = sum(not etykieta(p, DANE if p in nowe else stare_dane).stat().st_size for p in realne)
+    czyste = sztuczne_klatki(folder / "sztuczne", len(realne), ile_tla, wzorce, road_markings)
     print(f"Trening: {len(realne)} klatek rzeczywistych i {len(czyste)} sztucznych.")
     print(f"Wspólne dane: {len(val)} klatek walidacyjnych i {len(test)} testowych.")
     return (konfiguracja(folder, "realne", realne, val, test),

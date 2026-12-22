@@ -1,0 +1,2 @@
+realne: niezmienione best.pt z 20261205_153208
+czyste: nowy trening od yolo26n.pt, syntetyczna jezdnia jako tło

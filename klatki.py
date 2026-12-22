@@ -46,7 +46,8 @@ def etykieta(obraz, dane=DANE):
 
 def probki(film, zbior):
     inny = "val" if zbior == "train" else "train"
-    if (DANE / "images" / inny / film.stem).exists():
+    if any(p.is_dir() and p.name.casefold() == film.stem.casefold()
+           for p in (DANE / "images" / inny).glob("*")):
         raise ValueError(f"Ten film jest już przypisany do {inny}.")
     folder = DANE / "images" / zbior / film.stem
     folder.mkdir(parents=True, exist_ok=True)

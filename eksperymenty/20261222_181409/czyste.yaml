@@ -1,0 +1,6 @@
+path: "E:/files (1)/mc-control/SignDetection/eksperymenty/20261222_181409"
+train: train_czyste.txt
+val: val.txt
+test: test.txt
+names:
+  0: znak
